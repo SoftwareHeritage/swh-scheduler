@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any, Dict
 # control
 import click
 
+from swh.core.cli.options import Duration
+
 if TYPE_CHECKING:
     from swh.scheduler.task import SWHTask
 
@@ -222,18 +224,21 @@ def ensure_task_type(
     "--default-interval",
     "-i",
     default="90 days",
+    type=Duration(),
     help='Default interval ("90 days" by default)',
 )
 @click.option(
     "--min-interval",
     default=None,
     help="Minimum interval (default interval if not set)",
+    type=Duration(),
 )
 @click.option(
     "--max-interval",
     "-i",
     default=None,
     help="Maximal interval (default interval if not set)",
+    type=Duration(),
 )
 @click.option("--backoff-factor", "-f", type=float, default=1, help="Backoff factor")
 @click.pass_context

@@ -3,6 +3,7 @@
 # License: GNU General Public License version 3, or any later version
 # See top-level LICENSE file for more information
 
+from datetime import timedelta
 import traceback
 
 from click.testing import CliRunner
@@ -150,3 +151,37 @@ def test_cli_task_type_raise(cli_runner, cli_command):
     result = cli_runner.invoke(cli, ["task-type", cli_command])
     assert "Error: missing 'scheduler' configuration" in result.output
     assert result.exit_code != 0
+
+
+def test_cli_task_type_default_interval(
+    cli_runner,
+    local_sched_config,
+    local_sched_configfile,
+):
+    """Adding a default interval, a min interval and a max interval is respected."""
+    result = cli_runner.invoke(
+        cli,
+        [
+            "--config-file",
+            local_sched_configfile,
+            "task-type",
+            "add",
+            "list-foo-full",
+            "lister.foo",
+            "task name",
+            "--default-interval=1d",
+            "--min-interval=5m",
+            "--max-interval=17d",
+        ],
+    )
+    assert result.exit_code == 0
+
+    scheduler = get_scheduler(**local_sched_config["scheduler"])
+
+    task_type_name = "list-foo-full"
+    task_type = scheduler.get_task_type(task_type_name)
+    assert task_type
+    assert task_type.type == task_type_name
+    assert task_type.default_interval == timedelta(days=1)
+    assert task_type.min_interval == timedelta(minutes=5)
+    assert task_type.max_interval == timedelta(days=17)
