@@ -113,18 +113,10 @@ def setup_log_handler(
             root_logger.addHandler(console)
 
         if log_journal:
-            try:
-                from swh.core.logger import JournalHandler
-
-                systemd_journal = JournalHandler()
-                systemd_journal.setLevel(logging.DEBUG)
-                systemd_journal.setFormatter(formatter)
-                root_logger.addHandler(systemd_journal)
-            except ImportError:
-                root_logger.warning(
-                    "JournalHandler is not available, skipping. "
-                    "Please install swh-core[logging]."
-                )
+            # Keep the parameter for backward compatibility, but notify that it is deprecated.
+            root_logger.warning(
+                "JournalHandler is deprecated and not processed anymore."
+            )
 
         # Historical configuration kept as-is
         logging_configure(

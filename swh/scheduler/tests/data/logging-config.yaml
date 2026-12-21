@@ -6,9 +6,6 @@ handlers:
     class: logging.StreamHandler
     formatter: task
     stream: ext://sys.stdout
-  systemd:
-    class: swh.core.logger.JournalHandler
-    formatter: task
 
 formatters:
   task:
@@ -26,4 +23,3 @@ root:
   level: INFO
   handlers:
   - console
-  - systemd
