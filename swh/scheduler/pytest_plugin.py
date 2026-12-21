@@ -64,7 +64,10 @@ def swh_scheduler(swh_scheduler_class, swh_scheduler_config):
             )
         )
 
-    return scheduler
+    yield scheduler
+
+    if hasattr(scheduler, "_pool"):
+        scheduler._pool.close()
 
 
 # this alias is used to be able to easily instantiate a db-backed Scheduler
