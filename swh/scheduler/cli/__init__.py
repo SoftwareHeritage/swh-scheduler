@@ -71,16 +71,15 @@ def cli(ctx, config_file, database, url, no_stdout):
     logger = logging.getLogger(__name__)
     scheduler = None
 
-    if "scheduler" not in conf:
-        ctx.fail("missing 'scheduler' configuration")
-
+    sched_conf = conf.setdefault("scheduler", {})
     if database:
-        conf["scheduler"]["cls"] = "postgresql"
-        conf["scheduler"]["db"] = database
+        sched_conf["cls"] = "postgresql"
+        sched_conf["db"] = database
     elif url:
-        conf["scheduler"]["cls"] = "remote"
-        conf["scheduler"]["url"] = url
-    sched_conf = conf["scheduler"]
+        sched_conf["cls"] = "remote"
+        sched_conf["url"] = url
+    if "cls" not in sched_conf:
+        ctx.fail("missing or incomplete 'scheduler' configuration")
     try:
         logger.debug("Instantiating scheduler with %s", sched_conf)
         scheduler = get_scheduler(**sched_conf)

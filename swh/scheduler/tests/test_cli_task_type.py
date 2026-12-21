@@ -149,7 +149,7 @@ def test_register_task_types_filter(
 def test_cli_task_type_raise(cli_runner, cli_command):
     """Without a proper configuration, the cli raises"""
     result = cli_runner.invoke(cli, ["task-type", cli_command])
-    assert "Error: missing 'scheduler' configuration" in result.output
+    assert "Error: missing or incomplete 'scheduler' configuration" in result.output
     assert result.exit_code != 0
 
 
