@@ -126,8 +126,13 @@ class BaseSchedulerModel:
 
 @attr.s
 class Lister(BaseSchedulerModel):
+    "Lister instances known to the origin visit scheduler"
+
     name = attr.ib(type=str, validator=[type_validator()])
+    "Name of the lister (e.g. github, gitlab, debian, ...)"
+
     instance_name = attr.ib(type=str, validator=[type_validator()])
+    "Name of the current instance of this lister (e.g. framagit, bitbucket, ...)"
 
     # Populated by database
     id = attr.ib(
@@ -140,31 +145,44 @@ class Lister(BaseSchedulerModel):
     current_state = attr.ib(
         type=Dict[str, Any], validator=[type_validator()], factory=dict
     )
+    "Known current state of this lister"
+
     created = attr.ib(
         type=Optional[datetime.datetime],
         validator=[type_validator()],
         default=None,
         metadata={"auto_now_add": True},
     )
+    "Timestamp at which the lister was originally created"
+
     updated = attr.ib(
         type=Optional[datetime.datetime],
         validator=[type_validator()],
         default=None,
         metadata={"auto_now": True},
     )
+    "Timestamp at which the lister state was last updated"
+
     last_listing_finished_at = attr.ib(
         type=Optional[datetime.datetime],
         validator=[type_validator()],
         default=None,
     )
+    "Timestamp at which the last execution of the lister finished"
+
     first_visits_queue_prefix = attr.ib(
         type=Optional[str], validator=[type_validator()], default=None
     )
+    """Optional prefix of message queue names to schedule first visits
+    with high priority"""
+
     first_visits_scheduled_at = attr.ib(
         type=Optional[datetime.datetime],
         validator=[type_validator()],
         default=None,
     )
+    """Timestamp at which all first visits of listed origins have been
+    scheduled with high priority"""
 
 
 @attr.s
@@ -174,15 +192,22 @@ class ListedOrigin(BaseSchedulerModel):
     lister_id = attr.ib(
         type=UUID, validator=[type_validator()], metadata={"primary_key": True}
     )
+    "Lister instance which owns this origin"
+
     url = attr.ib(
         type=str, validator=[type_validator()], metadata={"primary_key": True}
     )
+    "URL of the origin listed"
+
     visit_type = attr.ib(
         type=str, validator=[type_validator()], metadata={"primary_key": True}
     )
+    "Type of the visit which should be scheduled for the given url"
+
     extra_loader_arguments = attr.ib(
         type=Dict[str, Any], validator=[type_validator()], factory=dict
     )
+    "Extra arguments that should be passed to the loader for this origin"
 
     last_update = attr.ib(
         type=Optional[datetime.datetime],
@@ -198,11 +223,16 @@ class ListedOrigin(BaseSchedulerModel):
     ``origin_visit_status``."""
 
     is_fork = attr.ib(type=Optional[bool], validator=[type_validator()], default=None)
+    "Whether the origin is identified as a fork, if available"
+
     forked_from_url = attr.ib(
         type=Optional[str], validator=[type_validator()], default=None
     )
+    "URL of the origin this origin is forked from, if available"
 
     enabled = attr.ib(type=bool, validator=[type_validator()], default=True)
+    """Whether this origin has been seen during the last listing, and visits
+    should be scheduled."""
 
     first_seen = attr.ib(
         type=Optional[datetime.datetime],
@@ -246,35 +276,67 @@ class OriginVisitStats(BaseSchedulerModel):
     url = attr.ib(
         type=str, validator=[type_validator()], metadata={"primary_key": True}
     )
+    "Origin URL"
+
     visit_type = attr.ib(
         type=str, validator=[type_validator()], metadata={"primary_key": True}
     )
+    "Type of the visit for the given url"
+
     last_successful = attr.ib(
         type=Optional[datetime.datetime], validator=type_validator(), default=None
     )
+    "Date of the last successful visit, at which we recorded the `last_snapshot`"
+
     last_visit = attr.ib(
         type=Optional[datetime.datetime], validator=type_validator(), default=None
     )
+    "Date of the last visit overall"
+
     last_visit_status = attr.ib(
         type=Optional[LastVisitStatus],
         validator=type_validator(),
         default=None,
         converter=convert_last_visit_status,
     )
+    "Status of the last visit"
+
     last_scheduled = attr.ib(
         type=Optional[datetime.datetime],
         validator=[type_validator()],
         default=None,
     )
+    "Time when this origin was scheduled to be visited last"
+
     last_snapshot = attr.ib(
         type=Optional[bytes], validator=type_validator(), default=None
     )
+    "sha1_git of the last visit snapshot"
+
     next_visit_queue_position = attr.ib(
         type=Optional[int], validator=type_validator(), default=None
     )
+    """Position in the global per origin-type queue at which some new objects
+    are expected to be found"""
+
     next_position_offset = attr.ib(type=int, validator=type_validator(), default=4)
+    """Index used to compute the duration that we expect to wait between
+    visits of this origin
+
+    It is used to update the position of the visit in the visit queue
+    of all origins. See journal_client:next_visit_queue_position for
+    details on the actual computation.
+
+    This offset will be decreased each time there is an
+    eventful visit, and increased on non-eventful visit, leading to
+    exponentially longet visit interval. See
+    journal_client:process_journal_objects for more details on how
+    this is updated.
+
+    """
 
     successive_visits = attr.ib(type=int, validator=type_validator(), default=1)
+    "number of successive visits with the same status"
 
     @last_successful.validator
     def check_last_successful(self, attribute, value):
@@ -287,20 +349,28 @@ class OriginVisitStats(BaseSchedulerModel):
 
 @attr.s(frozen=True, slots=True)
 class SchedulerMetrics(BaseSchedulerModel):
-    """Metrics for the scheduler, aggregated by (lister_id, visit_type)"""
+    """Metrics for the scheduler, aggregated by (lister_id, visit_type)
+
+    This is a cache of per-lister metrics for the scheduler, collated
+    between the listed_origins and origin_visit_stats tables.
+    """
 
     lister_id = attr.ib(
         type=UUID, validator=[type_validator()], metadata={"primary_key": True}
     )
+    "Lister instance on which metrics have been aggregated"
+
     visit_type = attr.ib(
         type=str, validator=[type_validator()], metadata={"primary_key": True}
     )
+    "Visit type on which metrics have been aggregated"
 
     last_update = attr.ib(
         type=Optional[datetime.datetime],
         validator=[type_validator()],
         default=None,
     )
+    "Last update of these metrics"
 
     origins_known = attr.ib(type=int, validator=[type_validator()], default=0)
     """Number of known (enabled or disabled) origins"""

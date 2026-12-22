@@ -175,7 +175,7 @@ comment on column origin_visit_stats.last_scheduled is 'Time when this origin wa
 comment on column origin_visit_stats.last_snapshot is 'sha1_git of the last visit snapshot';
 
 comment on column origin_visit_stats.next_visit_queue_position is 'Position in the global per origin-type queue at which some new objects are expected to be found';
-comment on column origin_visit_stats.next_position_offset is 'Duration that we expect to wait between visits of this origin';
+comment on column origin_visit_stats.next_position_offset is 'Index used to compute the duration that we expect to wait between visits of this origin';
 comment on column origin_visit_stats.successive_visits is 'number of successive visits with the same status';
 
 create table visit_scheduler_queue_position (
